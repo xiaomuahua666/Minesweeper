@@ -127,4 +127,76 @@ check('custom difficulty inputs sanitized', function () {
     assert.deepStrictEqual({ cols: r3.cols, rows: r3.rows, mines: r3.mines }, { cols: 40, rows: 24, mines: 199 }, 'valid input mangled');
 });
 
+check('initGame works without leaderboard nodes or storage', function () {
+    const S = makeCtx();
+    const ids = ['ss', 'night', 'af', 'hm', 'vm', 'mm', 'paf', 'rm', 'es',
+        'custom', 'p42', 'face', 'c1', 'c2', 'c3', 'c4', 'c5', 'topen', 'thint'];
+    const elements = {};
+    ids.forEach(function (id) {
+        elements[id] = {
+            style: {}, value: '', checked: false,
+            addEventListener: function () {},
+            getContext: function () { return S.ctx; }
+        };
+    });
+    elements.ss.href = 'http://localhost/';
+    S.document.getElementById = function (id) { return elements[id] || null; };
+    const getItem = S.localStorage.getItem;
+    S.localStorage.getItem = function (key) {
+        assert.ok(key !== 'nick' && key !== 'uid', 'read leaderboard storage: ' + key);
+        return getItem.call(this, key);
+    };
+    S.faceImgs = [0, 1, 2];
+    S.digitImgs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    vm.runInContext('initGame()', S);
+    assert.strictEqual(S.gameState, 0);
+    assert.strictEqual(S.grid.length, 16);
+    assert.strictEqual(S.cellsLeft, 216);
+    assert.strictEqual(elements.ss.href, 'http://localhost/#2');
+});
+
+check('winning flags only mines and sends no requests', function () {
+    const S = makeCtx();
+    const face = {};
+    const counters = [];
+    S.document.getElementById = function (id) { return id === 'face' ? face : null; };
+    S.faceImgs = [0, 1, 2];
+    S.drawMineCounter = function (value) { counters.push(value); };
+    S.XMLHttpRequest = function () { throw new Error('unexpected network request'); };
+    S.localStorage.getItem = function () { throw new Error('unexpected leaderboard storage read'); };
+    vm.runInContext(`
+        cols = 4; rows = 1; totalMines = 1; minesLeft = 1;
+        grid = [[[0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 1, 0], [2, 1, 0, 0]]];
+        gameState = 1; autoFlagEnabled = 0; isFirstClick = 0;
+        winGame();
+    `, S);
+    assert.strictEqual(S.gameState, 2);
+    assert.strictEqual(S.gameResult, 0);
+    assert.deepStrictEqual(Array.from(S.grid[0], function (cell) { return cell[0]; }), [0, 2, 1, 2]);
+    assert.strictEqual(S.minesLeft, 0);
+    assert.deepStrictEqual(counters, [0, 1]);
+    assert.strictEqual(face.src, S.faceImgs[1]);
+});
+
+check('winning with a remaining mine count sends no requests', function () {
+    const S = makeCtx();
+    const face = {};
+    const counters = [];
+    S.document.getElementById = function (id) { return id === 'face' ? face : null; };
+    S.faceImgs = [0, 1, 2];
+    S.drawMineCounter = function (value) { counters.push(value); };
+    S.XMLHttpRequest = function () { throw new Error('unexpected network request'); };
+    S.localStorage.getItem = function () { throw new Error('unexpected leaderboard storage read'); };
+    vm.runInContext(`
+        cols = 1; rows = 1; totalMines = 1; minesLeft = 1;
+        grid = [[[1, 0, 0, 0]]];
+        gameState = 1; autoFlagEnabled = 0; isFirstClick = 1;
+        winGame();
+    `, S);
+    assert.strictEqual(S.gameState, 2);
+    assert.strictEqual(S.gameResult, 2);
+    assert.deepStrictEqual(counters, [1]);
+    assert.strictEqual(face.src, S.faceImgs[1]);
+});
+
 process.exit(failures ? 1 : 0);

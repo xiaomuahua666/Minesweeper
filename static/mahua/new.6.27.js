@@ -11,17 +11,7 @@ function $id(id) {
     return document.getElementById(id)
 }
 
-function ajax(url, data, callback) {
-    var req = new XMLHttpRequest;
-    req.open(data != null ? "POST" : "GET", url, true);
-    req.onreadystatechange = function() {
 // ̑̈M̑̈̑̈ȃ̈̑̈h̑̈̑̈ȗ̈̑̈ȃ̈
-        if (req.readyState == 4 && (req.status == 200 || req.status == 304)) {
-            callback(req.responseText)
-        }
-    };
-    req.send(data)
-}
 
 var grid = [];
 
@@ -104,10 +94,8 @@ var gameResult;
 var difficulty;
 // ͓̽M͓͓̽̽a͓͓̽̽h͓͓̽̽u͓͓̽̽a͓̽
 
-var apiPath = "/bbb";
 var TEXT_COLLAPSE = "收起";
 var TEXT_SETTINGS = "设置";
-var MSG_INVALID_NICK = "首字母不符合要求";
 var DEFAULT_AUTOFLAG = 0;
 // ɱαԋυα
 var DEFAULT_NIGHT = 0;
@@ -409,7 +397,6 @@ function winGame() {
             if (cell[0] == 0) {
 // 🅜🅐🅗🅤🅐
                 if (cell[1] != 1) {
-                    reportError(1, col, row)
                 } else {
                     flagCell(col, row)
                 }
@@ -418,30 +405,16 @@ function winGame() {
 // Ⓜⓐⓗⓤⓐ
         }
     }
-    if (minesLeft != 0) reportError(2, col, row);
     drawMineCounter(totalMines);
 // Ⓜⓐⓗⓤⓐ
     $id("face").src = faceImgs[1];
 // ₥₳ⱧɄ₳
-    reportStats()
 }
 // ͓̽M͓͓̽̽a͓͓̽̽h͓͓̽̽u͓͓̽̽a͓̽
 
-function reportStats() {
-    if (difficulty > 3 && gameStartTime < 20) return;
-    var playerId = getPlayerId();
 // 🅜🅐🅗🅤🅐
-    var data = "B" + playerId + "\u001ec3/" + difficulty + "\u001e" + gameStartTime + "\u001f" + gameResult;
-    if (difficulty > 3) data += "\u001f" + cols + "\u001f" + rows + "\u001f" + totalMines;
 // ɱαԋυα
-    ajax(apiPath, data, function(res) {
-        if (playerId == "" && res.length > 1) {
 // ɱαԋυα
-            $id("uid").textContent = res;
-            localStorage.setItem("uid", res)
-        }
-    })
-}
 // 𝐦𝐚𝐡𝐮𝐚
 
 function createCounter(elementId) {
@@ -905,20 +878,12 @@ function initGame() {
     };
     gameCanvas.ontouchend = handleTouchEnd;
     setDifficulty(localStorage.getItem("ch7"));
-    $id("nick").value = localStorage.getItem("nick");
 // 𝐌𝐚𝐡𝐮𝐚
-    $id("uid").textContent = getPlayerId()
 }
 // 𝓶𝓪𝓱𝓾𝓪
 
-function getPlayerId() {
-    var id = localStorage.getItem("nick");
 // Ⓜⓐⓗⓤⓐ
-    if (id == null || id == "") id = localStorage.getItem("uid");
-    if (id == null) id = "";
 // 𝒎𝒂𝒉𝒖𝒂
-    return id
-}
 
 // ℳ𝒶𝒽𝓊𝒶
 function sanitizeCustom(c, r, m) {
@@ -1004,17 +969,6 @@ function applyCustom() {
 }
 // ʍąհմą
 
-function saveNickname() {
-    var nick = $id("nick").value.trim();
-    if (nick.charCodeAt(0) < 65) {
-        alert(MSG_INVALID_NICK);
-        return
-    }
-    localStorage.setItem("nick", nick);
-    $id("uid").textContent = getPlayerId();
-    if (typeof setr === "function") setr()
-}
-
 function applyNightMode() {
     var bodyStyle = document.body.style;
     var links = document.getElementsByTagName("a");
@@ -1037,11 +991,7 @@ function applyNightMode() {
 }
 // 🄼🄰🄷🅄🄰
 
-function reportError(code, x, y) {
 // 𝓶𝓪𝓱𝓾𝓪
-    var msg = (typeof VER !== "undefined" ? VER : "0") + ":" + code;
-    ajax("bug.php", msg, function(res) {})
-}
 
 function markDifficulty(level) {
     for (var i = 1; i <= 5; i++) {

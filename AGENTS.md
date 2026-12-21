@@ -19,7 +19,7 @@ node tests/solver.test.js
 1. **棋盘变形机制**：`validateBoard()`（new.6.27.js）在玩家点到雷/插错旗时，若剩余未知格雷数=安全数且翻转后与已翻数字一致，会整盘翻转雷布局让玩家"没踩雷"。刻意的玩家友好机制。
 2. **域名锁**：probability.js 顶部 IIFE 用字符码拼域名白名单（dmhpro.top / mahua.uk / 127.0.0.1 / localhost）。不在名单上时 `window._PROB_DISABLED = true`，`getMineProbability` 返回 `Math.random()`——概率功能静默变随机数。防盗版设计。本地测试用 localhost 或 node vm（测试桩里 hostname 已设为 localhost）。
 3. **AI/概率偷看真实雷数据**：`findBestClick` 的死局兜底（probability.js）和自动游玩盲翻（auto-play.js `performAutoStep` 末段）通过 `grid[y][x][1] === 0` 只从真·安全格挑选，AI 盲猜永不踩雷。有意为之。
-4. **死后端存根**：`apiPath="/bbb"`、`bug.php` 后端不存在（静态站全 404），`reportStats`/`reportError`/`#nick`/`#uid` 是历史遗留排行榜功能的存根，保留未删。
+4. **死后端存根（已摘除）**：历史遗留的 `/bbb` 成绩上报、`bug.php` 错误上报及昵称/玩家 ID 存根已摘除；分享链接和 busuanzi 访问量统计保留。
 
 ## 关键数据结构
 
